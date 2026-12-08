@@ -2,6 +2,7 @@
 #include "game.h"
 #include "texture.h"
 #include "PlayState.h"
+#include "Arrow.h"
 
 #include <iostream>
 
