@@ -39,6 +39,7 @@ public:
 	void handleEvent(const SDL_Event& event) override;//lee las teclas de movimiento y delega disparo
 	bool hasArrows() const;//devuelve true si hay municion o una flecha todavia armada
 	void save(std::ostream& out) const override;//guarda rect,vel,muncion y armed
+	void stopMoving(); // detiene el arco al entrar en pausa
 	
 };
 

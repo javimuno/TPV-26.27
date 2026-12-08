@@ -3,6 +3,7 @@
 #include "PlayState.h"
 #include "texture.h"
 #include "GameError.h"
+#include "MainMenuState.h"
 
 #include <string>
 
@@ -33,8 +34,8 @@ Game::Game()
 
         loadTextures();
 
-        // arrancamos con la partida para comprobar el traslado
-        pushState(new PlayState(this));
+        // el programa comienza en el menú principal
+        pushState(new MainMenuState(this));
     }
     catch (...) {
         // si falla el arranque, liberamos lo que haya llegado a crearse
@@ -51,10 +52,19 @@ Game::~Game()
 void Game::loadTextures()
 {
     constexpr std::array<TextureSpec, NUM_TEXTURES> textureList{
-        TextureSpec{ "bow.png", 1, 2 },
-        { "arrow.png" },
-        { "balloons.png", 7, 6 },
-        { "butterfly.png", 4, 10 }
+    TextureSpec{ "bow.png", 1, 2 },
+    { "arrow.png" },
+    { "balloons.png", 7, 6 },
+    { "butterfly.png", 4, 10 },
+    { "menuBackground.png" },
+    { "texts/nuevaPartida.png" },
+    { "texts/cargarPartida.png" },
+    { "texts/continuar.png" },
+    { "texts/guardarPartida.png" },
+    { "texts/volverAlMenu.png" },
+    { "texts/salir.png" },
+    { "texts/nivel.png" },
+    { "texts/puntuacion.png" }
     };
 
     const std::string imageRoot = IMAGE_ROOT;

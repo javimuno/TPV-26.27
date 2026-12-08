@@ -25,6 +25,15 @@ public:
         ARROW,
         BALLOON,
         BUTTERFLY,
+        MENU_BACKGROUND,
+        NEW_GAME_TEXT,
+        LOAD_GAME_TEXT,
+        CONTINUE_TEXT,
+        SAVE_GAME_TEXT,
+        RETURN_MENU_TEXT,
+        EXIT_TEXT,
+        LEVEL_TEXT,
+        SCORE_TEXT,
         NUM_TEXTURES
     };
 

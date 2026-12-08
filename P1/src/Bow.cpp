@@ -138,4 +138,7 @@ void Bow::save(std::ostream& out) const
 
 }
 
-
+void Bow::stopMoving()
+{
+	vel = Vector2D<>(0.0f, 0.0f);
+}

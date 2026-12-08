@@ -6,6 +6,7 @@
 #include "Balloon.h"
 #include "Butterfly.h"
 #include "GameError.h"
+#include "PauseState.h"
 
 #include <fstream>
 #include <filesystem>
@@ -346,6 +347,16 @@ void PlayState::render() const
 
 void PlayState::handleEvent(const SDL_Event& event)
 {
-    // pasamos el evento a los receptores registrados en esta partida
+    if (event.type == SDL_EVENT_KEY_DOWN
+        && event.key.key == SDLK_ESCAPE
+        && !event.key.repeat) {
+
+        mainBow->stopMoving();
+
+        // la pausa queda encima y la partida deja de actualizarse
+        getGame()->pushState(new PauseState(getGame()));
+        return;
+    }
+
     GameState::handleEvent(event);
 }
