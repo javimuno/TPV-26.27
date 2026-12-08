@@ -1,19 +1,25 @@
 #pragma once
 
-class Game;
+class GameState;
 
 class GameObject
 {
 private:
-    Game* game;
+    GameState* state; // estado al que pertenece el objeto
 
 protected:
-    explicit GameObject(Game* game) : game(game) {}
-    Game* getGame() const { return game; }
+    explicit GameObject(GameState* state)
+        : state(state)
+    {}
+
+    GameState* getState() const
+    {
+        return state;
+    }
 
 public:
-    virtual ~GameObject() = default; //permite destruir el objeto a través de un puntero a la clase base
+    virtual ~GameObject() = default; // permite borrar el objeto desde su clase base
 
     virtual void render() const = 0;
-    virtual bool update(float delta) = 0; //devuelve false cuando Game debe eliminar el objeto
+    virtual bool update(float delta) = 0; // devuelve false cuando el estado debe borrarlo
 };

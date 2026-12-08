@@ -1,15 +1,33 @@
 #include "Butterfly.h"
 #include "texture.h"
 #include "game.h"
+#include "PlayState.h"
 
-Butterfly::Butterfly(Game* game, const Rectangle& rect, const Vector2D<>& velocity, Texture* texture) : 
-MobileObject(game, rect, velocity, texture),
-falling(false),
-directionTimer(0.0f),
-animationRow(velocity.getX() < 0.0f ? LEFT_FLAP_ROW : RIGHT_FLAP_ROW),
-flapTimer(0.0f),
-animBack(1)
+Butterfly::Butterfly(PlayState* state, const Rectangle& rect,
+	const Vector2D<>& velocity, Texture* texture)
+	: MobileObject(state, rect, velocity, texture),
+	falling(false),
+	directionTimer(0.0f),
+	animationRow(velocity.getX() < 0.0f ? LEFT_FLAP_ROW : RIGHT_FLAP_ROW),
+	flapTimer(0.0f),
+	animBack(1)
 {}
+
+// recupera el movimiento, la caída y la animación de la mariposa
+Butterfly::Butterfly(std::istream& in, PlayState* state)
+	: MobileObject(state, in,
+		state->getGame()->getTexture(Game::BUTTERFLY)),
+	falling(false),
+	directionTimer(0.0f),
+	animationRow(RIGHT_FLAP_ROW),
+	flapTimer(0.0f),
+	animBack(1)
+{
+	if (!(in >> falling >> directionTimer >> animationRow
+		>> col >> flapTimer >> animBack)) {
+		throw GameError("Datos de la mariposa no validos");
+	}
+}
 
 void Butterfly::render() const
 {
@@ -30,7 +48,7 @@ bool Butterfly::update(float delta)
 
 	if (directionTimer >= DIRECTION_CHANGE_INTERVAL) {
 		directionTimer = 0.0f;
-		int direcionChoice = getGame()->randomInt(0, 2);
+		int direcionChoice = getState()->randomInt(0, 2);
 
 		if (direcionChoice == 0) {
 			reverseHorizontalDirection();
@@ -94,7 +112,7 @@ bool Butterfly::hit(const Rectangle& tip)
 		setVelocity(Vector2D<>(0.0f, FALL_SPEED));
 		animationRow = 3;
 		col = 5;
-		getGame()->changeScore(HIT_PENALTY);
+		getState()->changeScore(HIT_PENALTY);
 		return true;
 	}
 	else
@@ -115,17 +133,6 @@ void Butterfly::save(std::ostream& out) const
 		<< flapTimer << ' '
 		<< animBack << '\n';
 
-}
-
-Butterfly::Butterfly(std::istream& in, Game* game)
-	: MobileObject(game, in, game->getTexture(Game::BUTTERFLY)),
-	falling(false), directionTimer(0.0f), animationRow(RIGHT_FLAP_ROW),
-	flapTimer(0.0f), animBack(1)
-{
-	if (!(in >> falling >> directionTimer >> animationRow
-		>> col >> flapTimer >> animBack)) {
-		throw GameError("Datos de la mariposa no validos");
-	}
 }
 
 void Butterfly::updateAnimation(float delta)

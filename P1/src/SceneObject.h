@@ -3,9 +3,11 @@
 #include "GameObject.h"
 #include "rectangle.h"
 #include "GameError.h"
+#include "PlayState.h"
 
 #include <istream>
 #include <cmath>
+#include <list>
 
 
 class Texture;
@@ -15,13 +17,29 @@ class SceneObject : public GameObject
 private:
     Rectangle rect;
     Texture* texture;
+    std::list<SceneObject*>::iterator listIterator; // posición del objeto en la lista de colisiones
+    bool inSceneList; // indica si el objeto ya está añadido a esa lista
 
 protected:
-    SceneObject(Game* game, const Rectangle& rect, Texture* texture)
-        : GameObject(game), rect(rect), texture(texture) {}
+    SceneObject(PlayState* state, const Rectangle& rect, Texture* texture)
+        : GameObject(state),
+        rect(rect),
+        texture(texture),
+        listIterator(),
+        inSceneList(false)
+    {}
 
-    SceneObject(Game* game, std::istream& in, Texture* texture) //recupera rectangulo y textura recibida
-        : SceneObject(game, readRectangle(in), texture) {}
+    // recupera rectángulo y textura recibida
+    SceneObject(PlayState* state, std::istream& in, Texture* texture)
+        : SceneObject(state, readRectangle(in), texture)
+    {
+    }
+
+    // recupera el estado de la partida al que pertenece este objeto
+    PlayState* getState() const
+    {
+        return static_cast<PlayState*>(GameObject::getState());
+    }
 
     const Rectangle& getRect() const { return rect; }
     Texture* getTexture() const { return texture; }
@@ -49,5 +67,20 @@ public:
             << rect.getTopLeftCorner().getY() << ' '
             << rect.getWidth() << ' '
             << rect.getHeight();
+    }
+
+    // donde se ha añadido este objeto
+    void setListIterator(std::list<SceneObject*>::iterator it)
+    {
+        listIterator = it;
+        inSceneList = true;
+    }
+
+    ~SceneObject() override
+    {
+        // al destruirse, se retira de la lista de colisiones
+        if (inSceneList) {
+            getState()->removeObject(listIterator);
+        }
     }
 };

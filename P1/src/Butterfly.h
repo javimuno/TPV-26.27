@@ -7,15 +7,17 @@ class Butterfly : public MobileObject
 {
 
 public:
+	//nuevos consturctores
+	Butterfly(PlayState* state, const Rectangle& rect,
+		const Vector2D<>& velocity, Texture* texture);
 
-	Butterfly(Game* game, const Rectangle& rect,
-		const Vector2D <>& velocity, Texture* texture);
+	Butterfly(std::istream& in, PlayState* state); // recupera una mariposa del guardado
 
 	void render() const override;
 	bool update(float delta) override; //actualiza el movimient o caida, devuelve false cuando sale de pantalla
 	bool hit(const Rectangle& tip)override;//primer impacto e inicia la caida luego update la va bajando
 	void save(std::ostream& out) const override; //guarda si esta cayendo y en que punto esta la animacion
-	Butterfly(std::istream& in, Game* game); //reconstruye la mariposa desde saved.txt
+	
 
 private:
 

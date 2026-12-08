@@ -1,11 +1,24 @@
 #include "Balloon.h"
 #include "texture.h"
 #include "game.h"
+#include "PlayState.h"
 
 
-Balloon::Balloon(Game* game,const Rectangle& rect, const Vector2D<>& vel, Texture* textBalloon, int color) : MobileObject(game,rect,vel,textBalloon),color(color)
+Balloon::Balloon(PlayState* state, const Rectangle& rect,
+	const Vector2D<>& vel, Texture* textBalloon, int color)
+	: MobileObject(state, rect, vel, textBalloon), color(color)
+{}
+
+
+// reconstruccion de ballon del guardado
+Balloon::Balloon(std::istream& in, PlayState* state)
+	: MobileObject(state, in,
+		state->getGame()->getTexture(Game::BALLOON)),
+	color(0)
 {
-
+	if (!(in >> color >> beenHit >> col >> timeAccumulator)) {
+		throw GameError("Datos de globo no validos");
+	}
 }
 
 void Balloon::render() const
@@ -40,7 +53,7 @@ bool Balloon::hit(const Rectangle& obj)
 	if (getRect().hasIntersection(obj) && beenHit == false) {
 		beenHit = true;
 		col = 1;
-		getGame()->changeScore(BALLOON_POINTS);
+		getState()->changeScore(BALLOON_POINTS);
 		return true;
 	}
 	
@@ -61,11 +74,4 @@ void Balloon::save(std::ostream& out) const
 
 }
 
-//reconstruccion de balloon
-Balloon::Balloon(std::istream& in, Game* game)
-	: MobileObject(game, in, game->getTexture(Game::BALLOON)), color(0)
-{
-	if (!(in >> color >> beenHit >> col >> timeAccumulator)) {
-		throw GameError("Datos de globo no validos");
-	}
-}
+

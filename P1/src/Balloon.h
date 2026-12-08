@@ -20,10 +20,15 @@ private:
 
 public:
 
-	Balloon(Game* game,const Rectangle& rect, const Vector2D<>& vel, Texture* textBalloon, int color);
+	//nuevos constructores
+	Balloon(PlayState* state, const Rectangle& rect,
+		const Vector2D<>& vel, Texture* textBalloon, int color);
+
+	Balloon(std::istream& in, PlayState* state); // recupera un globo del guardado
+	
 	void render() const override;
 	bool update(float delta) override; //devuelve false al salir por encima o al explotar	
 	void save(std::ostream& out)const override; //guarda el estado del globo incluida la explosion
-	Balloon(std::istream& in, Game* game); //reconstruye el globo desde saved.txt
+	
 	bool hit(const Rectangle& obj) override; //el primer impacto inicia explosiono y suma puntos (hit inicia y update anima, game lo elimina con update false
 };

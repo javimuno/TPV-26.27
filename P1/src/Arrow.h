@@ -6,7 +6,7 @@
 
 #include "MobileObject.h"
 
-class Game;
+class PlayState;
 
 class Arrow : public MobileObject
 {
@@ -17,12 +17,16 @@ private:
 	int balloonsHit;
 
 public:
+	//nuevo constructor
+	Arrow(const Rectangle& rect, const Vector2D<>& vel,
+		Texture* textArrow, PlayState* state);
 
-	Arrow(const Rectangle& rect, const Vector2D<>& vel, Texture* textArrow,Game* game);
+	Arrow(std::istream& in, PlayState* state); // recupera una flecha del guardado
+	
 	~Arrow()override; //descuenta flecha en vuelo
 	void render() const override;
 	bool update(float delta) override; //mueve la flecha, comprueba impactos y devuelve false al salri
 	void save(std::ostream& out) const override; //guarda la flecha y los globos que ha explotado
-	Arrow (std::istream& in, Game* game); //reconstruye la flecha del saved.txt
+	
 };
 

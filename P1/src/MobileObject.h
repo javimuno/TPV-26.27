@@ -8,13 +8,17 @@ private:
     Vector2D<> velocity;
 
 protected:
-    MobileObject(Game* game, const Rectangle& rect,
+    // la base guarda el estado, el rectángulo y la textura
+    MobileObject(PlayState* state, const Rectangle& rect,
         const Vector2D<>& velocity, Texture* texture)
-        : SceneObject(game, rect, texture), velocity(velocity) {}
+        : SceneObject(state, rect, texture), velocity(velocity)
+    {}
 
     
-    MobileObject(Game* game, std::istream& in, Texture* texture)//constructor de cargar, primero el rectangulo y luego la velocidad
-        : SceneObject(game, in, texture), velocity(readVelocity(in)) {}
+    // al cargar, la base lee el rectángulo antes de leer la velocidad
+    MobileObject(PlayState* state, std::istream& in, Texture* texture)
+        : SceneObject(state, in, texture), velocity(readVelocity(in))
+    {}
 
 
     //para dar el cambio de sentido a las mariposas cuando llegan a los bordes
