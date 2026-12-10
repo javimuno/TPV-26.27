@@ -2,6 +2,7 @@
 
 #include "MobileObject.h"
 #include "Animation.h"
+#include "EventHandler.h"
 
 #include <iosfwd>
 
@@ -13,7 +14,7 @@ class PlayState;
  * su efecto al PlayState y desaparece. Si llega al borde inferior sin ser
  * capturada, simplemente se destruye.
  */
-class Reward : public MobileObject
+class Reward : public MobileObject, public EventHandler
 {
 public:
     // El valor de cada tipo es tambien su fila en la textura rewards.png
@@ -40,6 +41,10 @@ private:
 
     void applyEffect() const;
 
+    // Marca la recompensa como capturada y aplica su efecto una sola vez.
+    // Devuelve false si ya estaba capturada.
+    bool capture();
+
 protected:
     bool specificUpdate(float delta) override;
 
@@ -52,6 +57,13 @@ public:
     virtual ~Reward() = default;
 
     bool hit(const Rectangle& other) override;
+
+    // Captura con el raton: un clic izquierdo sobre la recompensa
+    void handleEvent(const SDL_Event& event) override;
+
+    // Mientras esta en la escena es oyente de eventos del estado
+    void onAddedToScene() override;
+    void onRemoved() override;
 
     void render() const override;
     void save(std::ostream& os) const override;

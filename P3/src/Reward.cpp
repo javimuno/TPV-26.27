@@ -38,10 +38,53 @@ bool Reward::hit(const Rectangle& other)
     if (captured || !rect->hasIntersection(other))
         return false;
 
+    return capture();
+}
+
+
+bool Reward::capture()
+{
+    if (captured)
+        return false;
+
     captured = true;
     applyEffect();
 
     return true;
+}
+
+
+// No se borra ni se toca la lista de oyentes aqui: el evento se esta
+// repartiendo recorriendo esa lista. update destruira la recompensa y
+// onRemoved la dara de baja.
+void Reward::handleEvent(const SDL_Event& event)
+{
+    if (event.type != SDL_EVENT_MOUSE_BUTTON_DOWN ||
+        event.button.button != SDL_BUTTON_LEFT)
+        return;
+
+    const Point2D<float> corner = rect->getTopLeftCorner();
+    const float x = event.button.x;
+    const float y = event.button.y;
+
+    if (x >= corner.getX() && x <= corner.getX() + rect->getWidth() &&
+        y >= corner.getY() && y <= corner.getY() + rect->getHeight())
+    {
+        capture();
+    }
+}
+
+
+void Reward::onAddedToScene()
+{
+    getState()->addEventListener(this);
+}
+
+
+void Reward::onRemoved()
+{
+    getState()->removeEventListener(this);
+    MobileObject::onRemoved();
 }
 
 void Reward::applyEffect() const
