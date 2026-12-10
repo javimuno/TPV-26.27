@@ -9,6 +9,7 @@
 
 #include <SDL3_image/SDL_image.h>
 #include <string>
+#include "SDLError.h"
 
 using namespace std;
 
@@ -18,16 +19,17 @@ tryLoadTexture(SDL_Renderer* renderer, const char* filename)
 	SDL_Texture* texture = IMG_LoadTexture(renderer, filename);
 
 	if (texture == nullptr) {
-		throw "Error al cargar la imagen '"s
-			+ filename + "': " + SDL_GetError();
+		throw SDLError(
+			"Error al cargar la imagen '"s + filename + "'"
+		);
 	}
 
 	if (!SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST)) {
-		std::string error = "Error al configurar la textura '"
-			+ std::string(filename) + "': " + SDL_GetError();
-
 		SDL_DestroyTexture(texture);
-		throw error;
+
+		throw SDLError(
+			"Error al configurar la textura '"s + filename + "'"
+		);
 	}
 
 	return texture;

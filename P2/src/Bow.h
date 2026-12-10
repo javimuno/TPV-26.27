@@ -15,6 +15,11 @@ private:
 
 	bool isLoaded;
 
+	void loadArrow();
+	void shootArrow();
+	void handleKeyDown(SDL_Keycode key);
+	void handleKeyUp(SDL_Keycode key);
+
 public:
 
 	Bow(Texture* text, const Point2D<float>& pos, const Vector2D<float>& dim, Game* game);

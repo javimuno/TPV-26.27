@@ -87,6 +87,35 @@ private:
 	void saveGame() const;
 
 	void loadGame();
+
+	//load
+	void readGameHeader(std::ifstream& file, const std::string& filename);
+	void readGameData(std::ifstream& file, const std::string& filename,
+		int& savedLevel, int& savedScore,
+		int& savedArrows, float& savedTimer);
+	void clearSceneObjects();
+	void loadSceneObjects(std::ifstream& file, const std::string& filename,
+		size_t numObjects, size_t& lineno);
+	SceneObject* createSceneObject(const std::string& type,
+		std::ifstream& file, const std::string& filename,
+		size_t lineno);
+
+	void loadLevel(const int numLevel);
+
+	void parseLevelLine(std::istringstream& iss,
+		const std::string& keyword,
+		const std::string& filename,
+		size_t lineno);
+
+	void checkExtraData(std::istringstream& iss,
+		const std::string& filename,
+		size_t lineno);
+
+	int readNonNegativeInt(std::istringstream& iss,
+		const std::string& keyword,
+		const std::string& filename,
+		size_t lineno);
+
 public:
 	Game();
 	~Game();
@@ -105,13 +134,11 @@ public:
 	// Comprueba si hay algún objeto colocado en ese rectángulo
 	bool checkCollision(const Rectangle& rect);
 
-	void loadLevel(const int numLevel);
-
 	void updateNumArrows();
 
 	void addScore(int points);
 
-	int getScore();
+	int getScore() const;
 
 	int getArrows() const;
 };

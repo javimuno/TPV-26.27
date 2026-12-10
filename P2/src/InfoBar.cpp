@@ -11,12 +11,8 @@ void InfoBar::renderArrows() const
     float arrowWidth = arrowTexture->getFrameWidth() * 0.10f;
     float arrowHeight = arrowTexture->getFrameHeight() * 0.10f;
 
-    float width = arrowHeight;
-    float height = arrowWidth;
-
     // Posición inicial en la esquina superior izquierda
-    float xA = 5.0f;
-    float yA = 20.0f;
+    float xA = POS_ARROWS_INI_X;
 
     // Separación entre flechas
     float spacing = 10.0f;
@@ -25,7 +21,7 @@ void InfoBar::renderArrows() const
     for (int i = 0; i < game->getArrows(); i++) {
         SDL_FRect dest = {
             xA,
-            yA,
+            POS_ARROWS_INI_Y,
             arrowWidth,
             arrowHeight
         };
@@ -49,7 +45,7 @@ void InfoBar::renderScore() const
     float digitHeight = static_cast<float>(digits->getFrameHeight());
 
     // Calcular la posición inicial para alinearlo a la derecha
-    float margin = 10.0f;
+    float margin = MARGIN_DIGITS;
     float xD = Game::WINDOW_WIDTH - margin -
         scoreText.length() * digitWidth;
 

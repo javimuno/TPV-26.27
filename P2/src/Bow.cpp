@@ -45,52 +45,56 @@ bool Bow::update(float delta)
 
 void Bow::handleEvent(const SDL_Event& event)
 {
-    // Cargar una flecha
-    if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_LEFT)
-    {
-        if (game->getArrows() > 0 && !isLoaded)
-        {
-            isLoaded = true;
-        }
-    }
-    // Disparar la flecha
-    else if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_RIGHT)
-    {
-        if (isLoaded)
-        {
-           const float x = rect->getTopLeftCorner().getX();
+	if (event.type == SDL_EVENT_KEY_DOWN)
+	{
+		if (event.key.key == SDLK_LEFT)
+			loadArrow();
+		else if (event.key.key == SDLK_RIGHT)
+			shootArrow();
+		else
+			handleKeyDown(event.key.key);
+	}
+	else if (event.type == SDL_EVENT_KEY_UP)
+	{
+		handleKeyUp(event.key.key);
+	}
+}
 
-            const float y = (rect->getTopLeftCorner().getY() + (rect->getHeight()) / 2.0f) - 6.0f;
+void Bow::loadArrow()
+{
+	if (game->getArrows() > 0 && !isLoaded)
+		isLoaded = true;
+}
 
-            game->addArrow({ x, y }, { 190.0f, 0.0f });
+void Bow::shootArrow()
+{
+	if (isLoaded)
+	{
+		const float x = rect->getTopLeftCorner().getX();
 
-            game->updateNumArrows();
+		const float y = rect->getTopLeftCorner().getY()
+			+ rect->getHeight() / 2.0f - 6.0f;
 
-            isLoaded = false;
-        }
-    }
-    // Movimiento del arco
-    else if (event.type == SDL_EVENT_KEY_DOWN)
-    {
-        if (event.key.key == SDLK_UP)
-        {
-            velocity = { 0.0f, -200.0f };
-        }
-        else if (event.key.key == SDLK_DOWN)
-        {
-            velocity = { 0.0f, 200.0f };
-        }
-    }
-    // Detener el movimiento al soltar la tecla
-    else if (event.type == SDL_EVENT_KEY_UP)
-    {
-        if (event.key.key == SDLK_UP && velocity.getY() < 0.0f)
-        {
-            velocity = { 0.0f, 0.0f };
-        }
-        else if (event.key.key == SDLK_DOWN && velocity.getY() > 0.0f)
-        {
-            velocity = { 0.0f, 0.0f };
-        }
-    }
+		game->addArrow({ x, y }, { 190.0f, 0.0f });
+
+		game->updateNumArrows();
+
+		isLoaded = false;
+	}
+}
+
+void Bow::handleKeyDown(SDL_Keycode key)
+{
+	if (key == SDLK_UP)
+		velocity = { 0.0f, -200.0f };
+	else if (key == SDLK_DOWN)
+		velocity = { 0.0f, 200.0f };
+}
+
+void Bow::handleKeyUp(SDL_Keycode key)
+{
+	if (key == SDLK_UP && velocity.getY() < 0.0f)
+		velocity = { 0.0f, 0.0f };
+	else if (key == SDLK_DOWN && velocity.getY() > 0.0f)
+		velocity = { 0.0f, 0.0f };
 }

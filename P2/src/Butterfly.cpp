@@ -1,4 +1,5 @@
 #include "Butterfly.h"
+#include "FileFormatError.h"
 #include "game.h"
 
 Butterfly::Butterfly(Texture* text, const Point2D<float>& pos, const Vector2D<float>& dim, const Vector2D<float>& vel, Game* g)
@@ -22,7 +23,11 @@ Butterfly::Butterfly(std::istream& is, Game* g)
         >> nextDirectionChange
         >> animationFrame
         >> animationTimer))
-        throw std::string("Error al leer los datos de Butterfly");
+        throw FileFormatError(
+            "saved.txt",
+            0,
+            "Error al leer los datos de Butterfly"
+        );
 }
 
 bool Butterfly::hit(const Rectangle& other)
@@ -40,21 +45,31 @@ bool Butterfly::hit(const Rectangle& other)
 bool Butterfly::specificUpdate(float delta)
 {
     if (dead)
-    {
-        animationFrame = 0;
-        animationTimer = 0.0f;
+        return updateDead(delta);
 
-        // Caer verticalmente
-        Vector2D<float> fallVelocity(0.0f, FALL_SPEED);
-        rect->move(fallVelocity * delta);
+    checkBoundaries();
+    changeDirection(delta);
+    updateAnimation(delta);
 
-        float bottomY = rect->getTopLeftCorner().getY() + rect->getHeight();
+    return true;
+}
 
-        // Destruir cuando salga completamente de la ventana
-        return bottomY < Game::WINDOW_HEIGHT;
-    }
+bool Butterfly::updateDead(float delta)
+{
+    animationFrame = 0;
+    animationTimer = 0.0f;
 
-    // Comprobar los límites de la ventana
+    Vector2D<float> fallVelocity(0.0f, FALL_SPEED);
+    rect->move(fallVelocity * delta);
+
+    float bottomY = rect->getTopLeftCorner().getY()
+        + rect->getHeight();
+
+    return bottomY < Game::WINDOW_HEIGHT;
+}
+
+void Butterfly::checkBoundaries()
+{
     float left = rect->getTopLeftCorner().getX();
     float top = rect->getTopLeftCorner().getY();
     float right = left + rect->getWidth();
@@ -71,16 +86,19 @@ bool Butterfly::specificUpdate(float delta)
 
     if (bottom >= Game::WINDOW_HEIGHT && speed.getY() > 0)
         speed.setY(-speed.getY());
+}
 
-    // Cambiar aleatoriamente de dirección cada cierto tiempo
+void Butterfly::changeDirection(float delta)
+{
     directionTimer += delta;
 
     if (directionTimer >= nextDirectionChange)
     {
         directionTimer = 0.0f;
 
-        // Generar una nueva dirección aleatoria
-        float angle = static_cast<float>(rand()) / RAND_MAX * 2.0f * 3.14159265f;
+        float angle = static_cast<float>(
+            static_cast<double>(rand()) / RAND_MAX * 2.0 * 3.14159265
+            );
 
         float velocity = sqrt(
             speed.getX() * speed.getX() +
@@ -92,7 +110,10 @@ bool Butterfly::specificUpdate(float delta)
 
         nextDirectionChange = randomDirectionDelay();
     }
+}
 
+void Butterfly::updateAnimation(float delta)
+{
     animationTimer += delta;
 
     if (animationTimer >= ANIMATION_FRAME_TIME)
@@ -104,15 +125,15 @@ bool Butterfly::specificUpdate(float delta)
         if (animationFrame >= NUM_ANIMATION_FRAMES)
             animationFrame = 0;
     }
-
-    return true;
 }
 
 float Butterfly::randomDirectionDelay()
 {
-    return MIN_DIRECTION_DELAY +
-        static_cast<float>(rand()) / RAND_MAX *
-        (MAX_DIRECTION_DELAY - MIN_DIRECTION_DELAY);
+    return static_cast<float>(
+        MIN_DIRECTION_DELAY +
+        static_cast<double>(rand()) / RAND_MAX *
+        (MAX_DIRECTION_DELAY - MIN_DIRECTION_DELAY)
+        );
 }
 
 bool Butterfly::shouldMove() const

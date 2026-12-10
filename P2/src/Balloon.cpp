@@ -54,7 +54,7 @@ bool Balloon::specificUpdate(float delta)
 
 		if (animationTimer >= 0.02f)
 		{
-			animationTimer -= 0.02f;
+			animationTimer = 0.0f;
 			explosionFrame++;
 
 			if (explosionFrame > Game::NUM_FRAMES_BALLONS)

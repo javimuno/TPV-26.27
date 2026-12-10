@@ -44,10 +44,11 @@ constexpr array<TextureSpec, Game::NUM_TEXTURES> textureList{
 
 void Game::saveGame() const
 {
-	std::ofstream file("saved.txt");
+	const std::string filename = "saved.txt";
+	std::ofstream file(filename);
 
 	if (!file.is_open())
-		throw std::string("Error al guardar la partida");
+		throw FileNotFoundError(filename);
 
 	// Identificador y versión del archivo
 	file << "GAME 1\n";
@@ -66,7 +67,7 @@ void Game::saveGame() const
 		obj->save(file);
 
 	if (!file.good())
-		throw std::string("Error al escribir el archivo de guardado");
+		throw GameError("Error al escribir el archivo de guardado: saved.txt");
 
 	file.close();
 }
@@ -81,82 +82,102 @@ void Game::loadGame()
 
 	size_t lineno = 1;
 
-	// Comprobar cabecera
-	std::string header;
-	int version;
+	readGameHeader(file, filename);
 
-	if (!(file >> header >> version) || header != "GAME" || version != 1)
-		throw FileFormatError(filename, lineno, "Cabecera incorrecta");
-
-	lineno++;
-
-	// Leer información general
-	int savedLevel;
-	int savedScore;
-	int savedArrows;
+	int savedLevel, savedScore, savedArrows;
 	float savedTimer;
 
-	if (!(file >> savedLevel >> savedScore >> savedArrows >> savedTimer))
-		throw FileFormatError(filename, lineno, "Error al leer los datos generales");
+	readGameData(file, filename, savedLevel, savedScore,
+		savedArrows, savedTimer);
 
-	if (savedLevel < 1)
-		throw FileFormatError(filename, lineno, "El nivel debe ser mayor que cero");
-
-	if (savedArrows < 0)
-		throw FileFormatError(filename, lineno, "El numero de flechas no puede ser negativo");
-
-	if (savedTimer < 0 || !std::isfinite(savedTimer))
-		throw FileFormatError(filename, lineno, "El temporizador no es valido");
-
-	lineno++;
-
-	// Leer número de objetos
 	size_t numObjects;
 
 	if (!(file >> numObjects))
-		throw FileFormatError(filename, lineno, "Error al leer el numero de objetos");
+		throw FileFormatError(filename, lineno,
+			"Error al leer el numero de objetos");
 
 	lineno++;
 
-	// Cargar la configuración del nivel.
-	// Esto recupera los parámetros que no guardamos.
 	loadLevel(savedLevel);
 
-	// Eliminar los objetos que había en la partida actual
-	for (SceneObject* obj : sceneObjects)
-		delete obj;
+	clearSceneObjects();
 
-	sceneObjects.clear();
-
-	// Restaurar los datos generales guardados.
 	currentLevel = savedLevel;
 	score = savedScore;
 	numArrows = savedArrows;
 	timerBallons = savedTimer;
 
-	// Reconstruir los objetos
+	loadSceneObjects(file, filename, numObjects, lineno);
+
+	if (file.bad())
+		throw FileFormatError(filename, lineno,
+			"Error al leer el archivo");
+
+	gameOver = false;
+}
+
+void Game::readGameHeader(std::ifstream& file,
+	const std::string& filename)
+{
+	std::string header;
+	int version;
+
+	if (!(file >> header >> version) ||
+		header != "GAME" || version != 1)
+	{
+		throw FileFormatError(filename, 1, "Cabecera incorrecta");
+	}
+}
+
+void Game::readGameData(std::ifstream& file,
+	const std::string& filename,
+	int& savedLevel, int& savedScore,
+	int& savedArrows, float& savedTimer)
+{
+	if (!(file >> savedLevel >> savedScore
+		>> savedArrows >> savedTimer))
+	{
+		throw FileFormatError(filename, 2,
+			"Error al leer los datos generales");
+	}
+
+	if (savedLevel < 1)
+		throw FileFormatError(filename, 2,
+			"El nivel debe ser mayor que cero");
+
+	if (savedArrows < 0)
+		throw FileFormatError(filename, 2,
+			"El numero de flechas no puede ser negativo");
+
+	if (savedTimer < 0 || !std::isfinite(savedTimer))
+		throw FileFormatError(filename, 2,
+			"El temporizador no es valido");
+}
+
+void Game::clearSceneObjects()
+{
+	for (SceneObject* obj : sceneObjects)
+		delete obj;
+
+	sceneObjects.clear();
+}
+
+void Game::loadSceneObjects(std::ifstream& file,
+	const std::string& filename,
+	size_t numObjects, size_t& lineno)
+{
 	for (size_t i = 0; i < numObjects; i++)
 	{
 		std::string type;
 
 		if (!(file >> type))
-			throw FileFormatError(filename, lineno, "Falta el tipo de objeto");
+			throw FileFormatError(filename, lineno,
+				"Falta el tipo de objeto");
 
 		SceneObject* obj = nullptr;
 
 		try {
-			if (type == "ARROW")
-				obj = new Arrow(file, this);
-
-			else if (type == "BALLOON")
-				obj = new Balloon(file, this, balloonPoints);
-
-			else if (type == "BUTTERFLY")
-				obj = new Butterfly(file, this);
-
-			else
-				throw FileFormatError(filename, lineno,
-					"Tipo de objeto desconocido: " + type);
+			obj = createSceneObject(type, file, filename, lineno);
 		}
 		catch (const FileFormatError&) {
 			throw;
@@ -168,11 +189,25 @@ void Game::loadGame()
 		sceneObjects.push_back(obj);
 		lineno++;
 	}
+}
 
-	if (file.bad())
-		throw FileFormatError(filename, lineno, "Error al leer el archivo");
+SceneObject* Game::createSceneObject(const std::string& type,
+	std::ifstream& file, const std::string& filename,
+	size_t lineno)
+{
+	if (type == "ARROW")
+		return new Arrow(file, this);
 
-	gameOver = false;
+	else if (type == "BALLOON")
+		return new Balloon(file, this, balloonPoints);
+
+	else if (type == "BUTTERFLY")
+		return new Butterfly(file, this);
+
+	throw FileFormatError(
+		"saved.txt",
+		lineno,
+		"Tipo de objeto desconocido: " + type);
 }
 
 Game::Game()
@@ -214,8 +249,9 @@ Game::Game()
 					ncols
 				);
 			}
-			catch (const string& error) {
-				throw "Error al cargar la imagen "s + name + ": " + error;
+			catch (const SDLError& error) {
+				throw SDLError("Error al cargar la imagen "s + name
+					+ ": " + error.what());
 			}
 		}
 
@@ -448,9 +484,13 @@ Point2D<float> Game::randomPosition() const
 
 Vector2D<float> Game::randomVelocity() const
 {
-	float angle = static_cast<float>(rand()) / RAND_MAX * 2.0f * 3.14159265f;
+	float angle = static_cast<float>(
+		static_cast<double>(rand()) / RAND_MAX * 2.0 * 3.14159265
+		);
 
-	float velocity = 50.0f + static_cast<float>(rand()) / RAND_MAX * 50.0f;
+	float velocity = static_cast<float>(
+		50.0 + static_cast<double>(rand()) / RAND_MAX * 50.0
+		);
 
 	float x = cos(angle) * velocity;
 	float y = sin(angle) * velocity;
@@ -482,213 +522,135 @@ Game::addArrow(const Vector2D<float>& pos, const Vector2D<float>& vel) {
 
 	 std::ifstream file(levelPath);
 
-	 // Comprobar que se ha podido abrir el fichero
-	 if (!file.is_open()) {
+	 if (!file.is_open())
 		 throw FileNotFoundError(levelPath);
-	 }
 
 	 std::string line;
 	 size_t lineno = 0;
 
-	 while (std::getline(file, line)) {
+	 while (std::getline(file, line))
+	 {
 		 lineno++;
 
 		 std::istringstream iss(line);
 		 std::string keyword;
 
-		 // Leer la palabra clave
 		 iss >> keyword;
 
-		 // Ignorar líneas vacías y comentarios
-		 if (keyword.empty() || keyword[0] == '#') {
+		 if (keyword.empty() || keyword[0] == '#')
 			 continue;
-		 }
 
-		 if (keyword == "arrows") {
-			 if (!(iss >> numArrows)) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "arrows necesita un numero entero"
-				 );
-			 }
-
-			 if (numArrows < 0) {
-					 throw FileFormatError(
-						 levelPath,
-						 lineno, "arrows no puede ser negativo."
-					 );
-			 }
-
-			 std::string extra;
-			 if (iss >> extra) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "sobran datos despues de arrows."
-				 );
-			 }
-		 }
-		 else if (keyword == "baldelay") {
-			 if (!(iss >> balloonDelay)) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "baldelay necesita un numero."
-				 );
-			 }
-
-			 if (balloonDelay <= 0) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "baldelay debe ser positivo.");
-			 }
-
-			 std::string extra;
-			 if (iss >> extra) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "sobran datos despues de baldelay.");
-			 }
-		 }
-		 else if (keyword == "bgcolor") {
-			 int r, g, b;
-
-			 // Comprobar que se han leido los tres componentes
-			 if (!(iss >> r >> g >> b)) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "bgcolor necesita tres valores RGB.");
-			 }	
-
-			 // Comprobar que cada componente esta entre 0 y 255
-			 if (r < 0 || r > 255 ||
-				 g < 0 || g > 255 ||
-				 b < 0 || b > 255) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "los valores RGB deben estar entre 0 y 255.");
-			 }
-
-			 // Comprobar que no hay datos adicionales
-			 std::string extra;
-			 if (iss >> extra) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "sobran datos despues de bgcolor.");
-			 }
-
-			 // Guardar el color de fondo
-			 bgR = static_cast<Uint8>(r);
-			 bgG = static_cast<Uint8>(g);
-			 bgB = static_cast<Uint8>(b);
-		 }
-		 else if (keyword == "balpoints") {
-			 int n;
-
-			 if (!(iss >> n)) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "balpoints necesita un numero entero.");
-			 }
-
-			 if (n < 0) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "balpoints no puede ser negativo.");
-			 }
-
-			 std::string extra;
-			 if (iss >> extra) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "sobran datos despues de balpoints.");
-			 }
-
-			 balloonPoints = n;
-		 }
-		 else if (keyword == "balspeed") {
-			 float v;
-
-			 if (!(iss >> v)) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "balspeed necesita un numero.");
-			 }
-
-			 if (v <= 0 || !std::isfinite(v)) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "balspeed debe ser positivo.");
-			 }
-
-			 std::string extra;
-			 if (iss >> extra) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "sobran datos despues de balspeed.");
-			 }
-
-			 balloonSpeed = v * 1000;
-		 }
-		 else if (keyword == "goal") {
-			 int n;
-
-			 if (!(iss >> n)) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "goal necesita un numero entero.");
-			 }
-
-			 if (n < 0) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "goal no puede ser negativo.");
-			 }
-
-			 std::string extra;
-			 if (iss >> extra) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "sobran datos despues de goal.");
-			 }
-
-			 goal = n;
-		 }
-		 else if (keyword == "butterflies") {
-			 int n;
-
-			 if (!(iss >> n)) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "butterflies necesita un numero entero.");
-			 }
-
-			 if (n < 0) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "butterflies no puede ser negativo.");
-			 }
-
-			 std::string extra;
-			 if (iss >> extra) {
-				 throw FileFormatError(
-					 levelPath,
-					 lineno, "sobran datos despues de butterflies.");
-			 }
-
-			 numButterflies = n;
-		 }
-		 else {
-			 // Ignorar el resto de la linea desconocida
-			 iss.ignore(
-				 std::numeric_limits<std::streamsize>::max(),
-				 '\n'
-			 );
-		 }
+		 parseLevelLine(iss, keyword, levelPath, lineno);
 	 }
 
-	 // Comprobar si ha ocurrido un error de lectura
-	 if (file.bad()) {
-		 throw "Error al leer el fichero de configuracion: "s + levelPath;
+	 if (file.bad())
+		 throw FileFormatError(levelPath, lineno,
+			 "Error al leer el fichero de configuracion");
+ }
+
+ void Game::checkExtraData(std::istringstream& iss,
+	 const std::string& filename,
+	 size_t lineno)
+ {
+	 std::string extra;
+
+	 if (iss >> extra)
+		 throw FileFormatError(filename, lineno,
+			 "Sobran datos en la linea");
+ }
+
+ int Game::readNonNegativeInt(std::istringstream& iss,
+	 const std::string& keyword,
+	 const std::string& filename,
+	 size_t lineno)
+ {
+	 int n;
+
+	 if (!(iss >> n))
+		 throw FileFormatError(filename, lineno,
+			 keyword + " necesita un numero entero");
+
+	 if (n < 0)
+		 throw FileFormatError(filename, lineno,
+			 keyword + " no puede ser negativo");
+
+	 checkExtraData(iss, filename, lineno);
+
+	 return n;
+ }
+
+ void Game::parseLevelLine(std::istringstream& iss,
+	 const std::string& keyword,
+	 const std::string& filename,
+	 size_t lineno)
+ {
+	 if (keyword == "arrows")
+	 {
+		 numArrows = readNonNegativeInt(iss, keyword, filename, lineno);
 	 }
+	 else if (keyword == "baldelay")
+	 {
+		 if (!(iss >> balloonDelay))
+			 throw FileFormatError(filename, lineno,
+				 "baldelay necesita un numero");
+
+		 if (balloonDelay <= 0 || !std::isfinite(balloonDelay))
+			 throw FileFormatError(filename, lineno,
+				 "baldelay debe ser positivo");
+
+		 checkExtraData(iss, filename, lineno);
+	 }
+	 else if (keyword == "bgcolor")
+	 {
+		 int r, g, b;
+
+		 if (!(iss >> r >> g >> b))
+			 throw FileFormatError(filename, lineno,
+				 "bgcolor necesita tres valores RGB");
+
+		 if (r < 0 || r > 255 ||
+			 g < 0 || g > 255 ||
+			 b < 0 || b > 255)
+		 {
+			 throw FileFormatError(filename, lineno,
+				 "Los valores RGB deben estar entre 0 y 255");
+		 }
+
+		 checkExtraData(iss, filename, lineno);
+
+		 bgR = static_cast<Uint8>(r);
+		 bgG = static_cast<Uint8>(g);
+		 bgB = static_cast<Uint8>(b);
+	 }
+	 else if (keyword == "balpoints")
+	 {
+		 balloonPoints = readNonNegativeInt(iss, keyword, filename, lineno);
+	 }
+	 else if (keyword == "balspeed")
+	 {
+		 float v;
+
+		 if (!(iss >> v))
+			 throw FileFormatError(filename, lineno,
+				 "balspeed necesita un numero");
+
+		 if (v <= 0 || !std::isfinite(v))
+			 throw FileFormatError(filename, lineno,
+				 "balspeed debe ser positivo");
+
+		 checkExtraData(iss, filename, lineno);
+
+		 balloonSpeed = v * 1000;
+	 }
+	 else if (keyword == "goal")
+	 {
+		 goal = readNonNegativeInt(iss, keyword, filename, lineno);
+	 }
+	 else if (keyword == "butterflies")
+	 {
+		 numButterflies = readNonNegativeInt(iss, keyword, filename, lineno);
+	 }
+	 // Las palabras clave desconocidas se ignoran.
  }
 
  void Game::updateNumArrows()
@@ -703,7 +665,7 @@ Game::addArrow(const Vector2D<float>& pos, const Vector2D<float>& vel) {
 	 std::cout << "Score: " << score << std::endl;
  }
 
- int Game::getScore()
+ int Game::getScore() const
  {
 	 return score;
  }

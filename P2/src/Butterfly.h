@@ -20,6 +20,11 @@ private:
 
 	float randomDirectionDelay();
 
+	bool updateDead(float delta);
+	void checkBoundaries();
+	void changeDirection(float delta);
+	void updateAnimation(float delta);
+
 protected: 
 	bool shouldMove() const override;
 	bool specificUpdate(float dt) override;

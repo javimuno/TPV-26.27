@@ -1,0 +1,5 @@
+Aida Acha Muñoz
+
+Funcionalidades opcionales incluidas: 
+- El juego termina cuando matamos a todas las mariposas. (P2)
+- Nueva recompensa S (P3)
